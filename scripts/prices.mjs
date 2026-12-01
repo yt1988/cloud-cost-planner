@@ -3,36 +3,38 @@
 // CloudFront, S3, Lightsail; EC2 from the map behind its pricing page), Azure (Retail Prices API) and Vultr (its
 // public plans API). It never edits the data: it lists what differs, and what has not been re-checked by hand for
 // 90 days (Hetzner, DigitalOcean, Linode, Oracle, Google Cloud, R2, B2, Wasabi, Spaces, Bunny have no price API).
-// A rate limit or a server error is retried with backoff before it counts as anything. "Could not check" is a
-// different outcome from a price difference: it exits 2 (1 is a real difference or an overdue check) and is never
-// counted as one, so a provider having a bad day does not read like a price change.
+// A rate limit, 5xx or network error is retried with backoff; if it survives that, the check is skipped: it is
+// counted in the summary ("N not checked") but is not a price difference, and it does not fail the run (the same
+// call the shell's scripts/check.mjs makes). A real difference, an overdue check, or a 404 / a response without the
+// expected shape still exits 1.
 // Usage: node scripts/prices.mjs
 import { loadData } from "./data.mjs";
 
 const D = loadData();
-const problems = [], unchecked = [];
+const problems = [], skipped = [];
 const say = (what, ok, detail) => { console.log(`${ok ? "  ok  " : "  DIFF"} ${what}${ok ? "" : "  " + detail}`); if (!ok) problems.push(what); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const transient = msg => Object.assign(new Error(msg), { transient: true });
 // a full run makes ~30 requests; Azure rate-limits bursts, and any provider can return a 5xx. Three backoff waits,
 // honoring Retry-After when the provider sends one, keep a transient failure from looking like a price change.
-const RETRY_MS = [2000, 6000, 15000];
+const RETRY_MS = [2000, 4000, 8000];
 async function json(url, opt) {
   for (let attempt = 0; ; attempt++) {
     let r;
     try { r = await fetch(url, opt); }
     catch (e) {
-      if (attempt >= RETRY_MS.length) throw new Error(`network error ${e.message} · ${url}`);
+      if (attempt >= RETRY_MS.length) throw transient(`network error ${e.message} · ${url}`);
       await sleep(RETRY_MS[attempt]); continue;
     }
     if (r.ok) {
       try { return await r.json(); }
       catch (e) {
-        if (attempt >= RETRY_MS.length) throw new Error(`unreadable body ${e.message} · ${url}`);
+        if (attempt >= RETRY_MS.length) throw transient(`unreadable body ${e.message} · ${url}`);
         await sleep(RETRY_MS[attempt]); continue;
       }
     }
     if (r.status !== 429 && r.status < 500) throw new Error(`${r.status} ${url}`);   // 404, 403…: retrying will not help
-    if (attempt >= RETRY_MS.length) throw new Error(`${r.status} ${url} (after ${attempt + 1} tries)`);
+    if (attempt >= RETRY_MS.length) throw transient(`${r.status} ${url} (after ${attempt + 1} tries)`);
     const after = Number(r.headers.get("retry-after"));
     const ms = after > 0 ? Math.min(after * 1000, 30000) : RETRY_MS[attempt];
     console.log(`  retry ${r.status} from ${new URL(url).host}, waiting ${Math.round(ms / 1000)}s`);
@@ -50,7 +52,10 @@ const toTiers = ds => ds.map(d => [d.endRange === "Inf" ? null : +d.endRange, +d
 
 async function step(name, fn) {
   try { await fn(); }
-  catch (e) { console.log(`  n/a   ${name}  could not check: ${e.message}`); unchecked.push(name); }
+  catch (e) {
+    if (e.transient) { console.log(`  skip  ${name}  not checked: ${e.message}`); skipped.push(name); }
+    else say(name, false, "could not check: " + e.message);
+  }
 }
 
 // AWS internet egress, per source region
@@ -159,9 +164,7 @@ const all = [...D.vps.offers, ...D.egress.profiles, ...D.storage.services, ...D.
 const old = all.filter(e => (Date.now() - new Date(e.verifiedAt)) / 864e5 > 90);
 say("checked by hand within 90 days", !old.length, old.map(e => `${e.id || "rates"} (${e.verifiedAt})`).join(", "));
 
-const summary = [
-  problems.length && `${problems.length} to look at`,
-  unchecked.length && `${unchecked.length} could not be checked (not a price difference)`,
-].filter(Boolean);
-console.log(summary.length ? `\n${summary.join(", ")}` : "\nall prices match");
-process.exit(problems.length ? 1 : unchecked.length ? 2 : 0);
+const tail = skipped.length ? `${skipped.length} not checked` : "";
+console.log(problems.length ? `\n${problems.length} to look at${tail ? `, ${tail}` : ""}` : `\nall prices match${tail ? ` (${tail})` : ""}`);
+if (skipped.length) console.log(`(${skipped.join(", ")} not checked: a rate limit, server error or network error survived the retries; these prices were not compared this week)`);
+process.exit(problems.length ? 1 : 0);

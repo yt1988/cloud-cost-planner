@@ -1,8 +1,8 @@
 # Every Monday: compare data/*.json with the providers' price APIs (AWS, Azure, Vultr) and flag entries not
-# re-checked by hand for 90 days. The script retries rate limits and 5xx with backoff; if a provider still cannot be
-# reached it exits 2 ("could not check", not a price difference) and this job runs it once more before failing.
-# A red run means a price changed or a check is due (see the job's log); GitHub emails the repository owner.
-# Nothing is changed automatically.
+# re-checked by hand for 90 days. The script retries rate limits and 5xx with backoff; a check that still cannot run
+# is skipped and counted in the summary ("N not checked"), not treated as a price difference, so it does not fail the
+# run. A red run means a price changed, a check is due, or a provider's answer no longer has the expected shape (see
+# the job's log); GitHub emails the repository owner. Nothing is changed automatically.
 name: prices
 on:
   schedule:
@@ -16,15 +16,4 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Check prices
-        run: |
-          set +e
-          node scripts/prices.mjs
-          code=$?
-          set -e
-          if [ "$code" -eq 2 ]; then
-            echo "::warning::some prices could not be checked; retrying once"
-            node scripts/prices.mjs
-          elif [ "$code" -ne 0 ]; then
-            exit "$code"
-          fi
+      - run: node scripts/prices.mjs
