@@ -19,6 +19,10 @@ These providers publish prices as data, so the script compares them with `data/*
 | Vultr Cloud Compute and High Performance | Vultr's public plans API |
 
 The script never edits the data. When a provider changes its API, it reports "could not check" instead of guessing.
+Rate limits and server errors are retried with backoff first (three waits, up to 30 s, honoring `Retry-After`); a
+failure that survives the retries is reported as "could not check" and exits 2, separately from a price difference
+(exit 1), so a provider having a bad day is never counted as a price change. The weekly workflow reruns the script
+once when it exits 2.
 
 ## Checked by hand (no price API)
 

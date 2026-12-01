@@ -58,8 +58,9 @@ when something needs a person. Read the job's log:
 
 1. **`DIFF <name>  …`**: a provider's price API now disagrees with `data/*.json`. The log prints both values. Open the
    entry's `source` to confirm, then update the numbers in the data file.
-2. **`could not check`**: the API failed or changed shape. Rerun the workflow; if it keeps failing, fix the parser in
-   `scripts/prices.mjs`, not the data.
+2. **`could not check`** (`n/a`, exit 2): the API failed or changed shape. This is not a price difference: the script
+   already retried rate limits and 5xx with backoff, and the workflow reran it once. Rerun the workflow once more; if it
+   keeps failing, fix the parser or the URL in `scripts/prices.mjs`, not the data.
 3. **Not re-checked for 90 days**: providers without a price API (see `docs/prices.md`). Open the `source` page, compare
    it with the entry, and correct it if needed.
 

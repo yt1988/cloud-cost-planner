@@ -3,14 +3,42 @@
 // CloudFront, S3, Lightsail; EC2 from the map behind its pricing page), Azure (Retail Prices API) and Vultr (its
 // public plans API). It never edits the data: it lists what differs, and what has not been re-checked by hand for
 // 90 days (Hetzner, DigitalOcean, Linode, Oracle, Google Cloud, R2, B2, Wasabi, Spaces, Bunny have no price API).
-// Exit 1 when anything needs a look; the weekly GitHub workflow runs it and fails loudly.
+// A rate limit or a server error is retried with backoff before it counts as anything. "Could not check" is a
+// different outcome from a price difference: it exits 2 (1 is a real difference or an overdue check) and is never
+// counted as one, so a provider having a bad day does not read like a price change.
 // Usage: node scripts/prices.mjs
 import { loadData } from "./data.mjs";
 
 const D = loadData();
-const problems = [];
+const problems = [], unchecked = [];
 const say = (what, ok, detail) => { console.log(`${ok ? "  ok  " : "  DIFF"} ${what}${ok ? "" : "  " + detail}`); if (!ok) problems.push(what); };
-const json = async (url, opt) => { const r = await fetch(url, opt); if (!r.ok) throw new Error(`${r.status} ${url}`); return r.json(); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// a full run makes ~30 requests; Azure rate-limits bursts, and any provider can return a 5xx. Three backoff waits,
+// honoring Retry-After when the provider sends one, keep a transient failure from looking like a price change.
+const RETRY_MS = [2000, 6000, 15000];
+async function json(url, opt) {
+  for (let attempt = 0; ; attempt++) {
+    let r;
+    try { r = await fetch(url, opt); }
+    catch (e) {
+      if (attempt >= RETRY_MS.length) throw new Error(`network error ${e.message} · ${url}`);
+      await sleep(RETRY_MS[attempt]); continue;
+    }
+    if (r.ok) {
+      try { return await r.json(); }
+      catch (e) {
+        if (attempt >= RETRY_MS.length) throw new Error(`unreadable body ${e.message} · ${url}`);
+        await sleep(RETRY_MS[attempt]); continue;
+      }
+    }
+    if (r.status !== 429 && r.status < 500) throw new Error(`${r.status} ${url}`);   // 404, 403…: retrying will not help
+    if (attempt >= RETRY_MS.length) throw new Error(`${r.status} ${url} (after ${attempt + 1} tries)`);
+    const after = Number(r.headers.get("retry-after"));
+    const ms = after > 0 ? Math.min(after * 1000, 30000) : RETRY_MS[attempt];
+    console.log(`  retry ${r.status} from ${new URL(url).host}, waiting ${Math.round(ms / 1000)}s`);
+    await sleep(ms);
+  }
+}
 const close = (a, b) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b));
 const sameTiers = (a, b) => a.length === b.length && a.every(([u, p], i) => (u ?? null) === (b[i][0] ?? null) && close(p, b[i][1]));
 const fmt = t => t.map(([u, p]) => `${u ?? "∞"}:${p}`).join(" ");
@@ -21,7 +49,8 @@ const dims = (offer, sku) => Object.values(offer.terms.OnDemand[sku] || {}).flat
 const toTiers = ds => ds.map(d => [d.endRange === "Inf" ? null : +d.endRange, +d.pricePerUnit.USD]);
 
 async function step(name, fn) {
-  try { await fn(); } catch (e) { say(name, false, "could not check: " + e.message); }
+  try { await fn(); }
+  catch (e) { console.log(`  n/a   ${name}  could not check: ${e.message}`); unchecked.push(name); }
 }
 
 // AWS internet egress, per source region
@@ -89,8 +118,7 @@ await step("EC2", async () => {
 
 // Azure: B-series VMs and both egress routings, per region
 await step("Azure", async () => {
-  const wait = ms => new Promise(r => setTimeout(r, ms));
-  const q = async f => { await wait(1500); let url = `https://prices.azure.com/api/retail/prices?$filter=${encodeURIComponent(f)}`, out = []; while (url) { const r = await json(url); out.push(...r.Items); url = r.NextPageLink; } return out; };
+  const q = async f => { await sleep(1500); let url = `https://prices.azure.com/api/retail/prices?$filter=${encodeURIComponent(f)}`, out = []; while (url) { const r = await json(url); out.push(...r.Items); url = r.NextPageLink; } return out; };
   const REG = { na: "eastus", eu: "westeurope", ap: "japaneast" };
   for (const [r, reg] of Object.entries(REG)) {
     const offer = D.vps.offers.find(o => o.id === `azure-b-${r}`);
@@ -131,5 +159,9 @@ const all = [...D.vps.offers, ...D.egress.profiles, ...D.storage.services, ...D.
 const old = all.filter(e => (Date.now() - new Date(e.verifiedAt)) / 864e5 > 90);
 say("checked by hand within 90 days", !old.length, old.map(e => `${e.id || "rates"} (${e.verifiedAt})`).join(", "));
 
-console.log(problems.length ? `\n${problems.length} to look at` : "\nall prices match");
-process.exit(problems.length ? 1 : 0);
+const summary = [
+  problems.length && `${problems.length} to look at`,
+  unchecked.length && `${unchecked.length} could not be checked (not a price difference)`,
+].filter(Boolean);
+console.log(summary.length ? `\n${summary.join(", ")}` : "\nall prices match");
+process.exit(problems.length ? 1 : unchecked.length ? 2 : 0);
