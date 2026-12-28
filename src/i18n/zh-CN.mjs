@@ -17,6 +17,7 @@ export default {
   reg_na: "北美", reg_eu: "欧洲", reg_ap: "亚太",
   adv: "高级选项", f_count: "服务器台数", f_obj: "平均文件大小 (KB)", f_shared: "包括共享 CPU 的套餐", f_free: "算上永久免费额度（Oracle、谷歌云）", f_cur: "显示币种",
   out_h: "推荐方案", share: "分享",
+  recv: "这是 {date} 分享的成本估算。填上你的用量，看看要花多少钱。", recv_btn: "算算我的",
   tag_cheapest: "最省钱", tag_far: "机房远些，但更便宜", tag_simple: "最省事",
   tag_hk: "香港机房",
   rp_aws: "AWS 参考",

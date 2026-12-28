@@ -29,7 +29,8 @@ select option, select optgroup { background-color: var(--panel); color: var(--fg
 .hero h1 { font-size: clamp(20px, 2.6vw, 26px); line-height: 1.25; letter-spacing: -.015em; font-weight: 700; text-wrap: balance; }
 .lede { color: var(--muted); font-size: 14px; }
 
-/* inputs */
+/* inputs: a shared result opens on the result itself; the inputs wait until the visitor picks "calculate mine" */
+html.shared-link .inputs { display: none; }
 .scenes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .chip { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 500; white-space: nowrap; }
 .chip:hover { border-color: var(--ink); }

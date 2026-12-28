@@ -17,6 +17,8 @@
   const shared = /\/r\/([^/]+)\/?$/.exec(location.pathname);
   const pagePath = location.pathname.replace(/\/r\/[^/]*\/?$/, "/");   // a whole /r/<code> segment, not the r of /fr/
   const fromLink = shared && fromCode(decodeURIComponent(shared[1]));
+  if (fromLink) document.documentElement.classList.add("shared-link");
+  else document.documentElement.classList.remove("shared-link");
   const { on: sharedOn, ...linked } = fromLink || fromQuery(location.search) || {};
   // a link names its own scenario (or none): the page's preset scenario doesn't stay highlighted for other numbers
   let st = linked ? { ...P.state, scene: "", ...linked } : { ...P.state };
@@ -322,15 +324,26 @@
     };
   }
 
-  // someone else's shared result: the shared banner above the verdict; "work out mine" takes the visitor to the inputs,
-  // starting from their numbers. The banner goes once the visitor changes something.
+  // someone else's shared result: the shared banner above the verdict; "calculate mine" reveals the inputs, starting
+  // from the shared numbers. The banner goes once the visitor changes something.
   let banner = null;
-  if (fromLink) import("/assets/share/share.js?v=12").then(({ received }) => {
-    banner = received({ lang: P.lang, ts: sharedOn || Date.now(), at: $("verdictRow"), test: () => {
-      $("inH").closest("section").scrollIntoView({ behavior: "smooth", block: "start" });
-      $("gbN").focus({ preventScroll: true });
-    } });
-  });
+  if (fromLink) {
+    const ts = sharedOn || Date.now();
+    import("/assets/share/share.js?v=12").then(({ received }) => {
+      banner = received({ lang: P.lang, ts, at: $("verdictRow"), test: () => {
+        document.documentElement.classList.remove("shared-link");
+        $("inH").closest("section").scrollIntoView({ behavior: "smooth", block: "start" });
+        $("gbN").focus({ preventScroll: true });
+      } });
+      // the component's banner copy is written for measurement tools; cost is a calculator, so use its own words
+      const el = $("verdictRow").previousElementSibling;
+      if (el && el.classList.contains("ms-recv")) {
+        const say = el.querySelector(".ms-recv-t"), btn = el.querySelector(".ms-recv-b");
+        if (say) say.textContent = fill(T.recv, { date: new Date(ts).toLocaleDateString(P.lang) });
+        if (btn) btn.textContent = T.recv_btn;
+      }
+    });
+  }
 
   syncInputs();
   // the prerendered result matches the page's preset; redraw only if the link or saved currency changed it

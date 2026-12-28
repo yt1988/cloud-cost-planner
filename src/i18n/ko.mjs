@@ -17,6 +17,7 @@ export default {
   reg_na: "북미", reg_eu: "유럽", reg_ap: "아시아 태평양",
   adv: "고급 설정", f_count: "서버 대수", f_obj: "평균 파일 크기 (KB)", f_shared: "공유 CPU 요금제 포함", f_free: "상시 무료 등급 포함 (Oracle, Google Cloud)", f_cur: "표시 통화",
   out_h: "추천 구성", share: "공유",
+  recv: "{date}에 공유된 예상 비용입니다. 내 사용량을 입력해 얼마인지 계산해 보세요.", recv_btn: "내 것도 계산",
   tag_cheapest: "최저가", tag_far: "멀지만 더 저렴", tag_simple: "업체 수 최소",
   tag_hk: "홍콩",
   rp_aws: "AWS 참고",

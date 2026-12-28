@@ -17,6 +17,7 @@ export default {
   reg_na: "Norteamérica", reg_eu: "Europa", reg_ap: "Asia-Pacífico",
   adv: "Más opciones", f_count: "Número de servidores", f_obj: "Tamaño medio de archivo (KB)", f_shared: "Incluir planes con CPU compartida", f_free: "Contar los niveles siempre gratuitos (Oracle, Google Cloud)", f_cur: "Mostrar precios en",
   out_h: "Recomendado", share: "Compartir",
+  recv: "Una estimación de coste compartida el {date}. Introduce tus propios datos para ver cuánto te costaría.", recv_btn: "Calcular el mío",
   tag_cheapest: "Más barato", tag_far: "Más lejos, pero más barato", tag_simple: "Menos proveedores",
   tag_hk: "Hong Kong",
   rp_aws: "Referencia AWS",

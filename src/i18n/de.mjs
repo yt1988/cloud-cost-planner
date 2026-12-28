@@ -17,6 +17,7 @@ export default {
   reg_na: "Nordamerika", reg_eu: "Europa", reg_ap: "Asien-Pazifik",
   adv: "Weitere Optionen", f_count: "Anzahl Server", f_obj: "Mittlere Dateigröße (KB)", f_shared: "Tarife mit geteilter CPU einbeziehen", f_free: "Dauerhaft kostenlose Kontingente mitrechnen (Oracle, Google Cloud)", f_cur: "Preise in",
   out_h: "Empfehlung", share: "Teilen",
+  recv: "Eine am {date} geteilte Kostenschätzung. Gib deine eigenen Werte ein und sieh, was es dich kosten würde.", recv_btn: "Meins berechnen",
   tag_cheapest: "Am günstigsten", tag_far: "Weiter weg, aber günstiger", tag_simple: "Wenigste Anbieter",
   tag_hk: "Hongkong",
   rp_aws: "AWS-Vergleich",

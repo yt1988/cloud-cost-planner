@@ -17,6 +17,7 @@ export default {
   reg_na: "北米", reg_eu: "ヨーロッパ", reg_ap: "アジア太平洋",
   adv: "詳細設定", f_count: "サーバー台数", f_obj: "平均ファイルサイズ (KB)", f_shared: "共有 CPU のプランも含める", f_free: "無期限の無料枠を含める（Oracle、Google Cloud）", f_cur: "表示する通貨",
   out_h: "おすすめの構成", share: "共有",
+  recv: "{date} に共有された費用の概算です。自分の条件を入れて、いくらになるか計算してみましょう。", recv_btn: "自分も計算",
   tag_cheapest: "最安", tag_far: "遠いけれど安い", tag_simple: "契約先が最少",
   tag_hk: "香港",
   rp_aws: "AWS 参考",

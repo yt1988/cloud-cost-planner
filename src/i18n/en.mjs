@@ -17,6 +17,7 @@ export default {
   reg_na: "North America", reg_eu: "Europe", reg_ap: "Asia-Pacific",
   adv: "More options", f_count: "Number of servers", f_obj: "Average file size (KB)", f_shared: "Include shared-CPU plans", f_free: "Count always-free tiers (Oracle, Google Cloud)", f_cur: "Show prices in",
   out_h: "Recommended", share: "Share",
+  recv: "A cost estimate shared on {date}. Enter your own numbers to see what yours would cost.", recv_btn: "Calculate mine",
   tag_cheapest: "Cheapest", tag_far: "Cheaper, but farther away", tag_simple: "Fewest bills",
   tag_hk: "Hong Kong",
   rp_aws: "AWS reference",
