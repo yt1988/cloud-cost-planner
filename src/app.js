@@ -178,7 +178,7 @@
 
   // ---- share: the shared 1ms.dog dialog; the link lands on the scenario's own page
   $("share").addEventListener("click", async () => {
-    const mod = await import("/assets/share/share.js?v=11").catch(() => null);
+    const mod = await import("/assets/share/share.js?v=12").catch(() => null);
     if (!mod) { window.msShareDown && window.msShareDown(); return; }
     const { share } = mod;
     const F = formats(P.lang, cur, D.rates);
@@ -325,7 +325,7 @@
   // someone else's shared result: the shared banner above the verdict; "work out mine" takes the visitor to the inputs,
   // starting from their numbers. The banner goes once the visitor changes something.
   let banner = null;
-  if (fromLink) import("/assets/share/share.js?v=11").then(({ received }) => {
+  if (fromLink) import("/assets/share/share.js?v=12").then(({ received }) => {
     banner = received({ lang: P.lang, ts: sharedOn || Date.now(), at: $("verdictRow"), test: () => {
       $("inH").closest("section").scrollIntoView({ behavior: "smooth", block: "start" });
       $("gbN").focus({ preventScroll: true });
